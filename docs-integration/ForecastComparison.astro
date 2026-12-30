@@ -1,0 +1,65 @@
+---
+// Price forecast comparison for the country chosen in CountryFilter.
+//
+// Draft for evcc-io/docs, src/components/ForecastComparison.astro. It shows
+// the comparison page in its embed mode and keeps it in step with the docs:
+// the country of the country filter, the language of the page and the theme.
+// Written against the docs as of 30 December 2026, not yet built there.
+
+interface Props {
+  lang: string;
+  /** Where the comparison is published. */
+  src?: string;
+}
+const { lang, src = "https://backupbattery.github.io/evcc-forecast-comparison/" } = Astro.props;
+---
+
+<iframe
+  class="forecast-comparison not-content"
+  data-forecast-comparison
+  data-src={src}
+  data-lang={lang}
+  title="Price forecast comparison"
+  loading="lazy"></iframe>
+
+<style>
+  .forecast-comparison {
+    width: 100%;
+    min-height: 20rem;
+    border: 0;
+    display: block;
+  }
+</style>
+
+<script>
+  const frame = document.querySelector<HTMLIFrameElement>("[data-forecast-comparison]");
+  if (frame) {
+    const base = frame.dataset.src!;
+    const origin = new URL(base).origin;
+    const select = document.querySelector<HTMLSelectElement>("[data-country-filter]");
+    const state = () => ({
+      country: select?.value ?? "",
+      lang: frame.dataset.lang ?? "en",
+      theme: document.documentElement.dataset.theme ?? "",
+    });
+
+    const { country, lang, theme } = state();
+    frame.src = `${base}#embed=1&lang=${lang}&country=${country}&theme=${theme}`;
+
+    // the country filter and the theme switch change the table without a reload
+    const send = () => frame.contentWindow?.postMessage({ type: "fc-set", ...state() }, origin);
+    frame.addEventListener("load", send);
+    select?.addEventListener("change", send);
+    new MutationObserver(send).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+
+    // the table reports the height it needs
+    window.addEventListener("message", (e) => {
+      if (e.origin === origin && e.data?.type === "fc-height") {
+        frame.style.height = `${e.data.height}px`;
+      }
+    });
+  }
+</script>

@@ -1,0 +1,44 @@
+name: Take part in the comparison
+description: For the operator of a forecast service that has a tariff template in evcc.
+title: "Consent: <name of the service>"
+labels: ["consent"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        With this issue you agree that your forecast is compared in public. The issue is the record of your consent: `providers.yaml` links to it.
+
+        You can withdraw at any time with a comment here. Your service is then no longer read, and its readings are removed from the current data.
+  - type: input
+    id: template
+    attributes:
+      label: evcc tariff template
+      description: The name of your template in evcc, for example `spotforecast`.
+    validations:
+      required: true
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Consent
+      options:
+        - label: I operate this service or may speak for it.
+          required: true
+        - label: I agree that its prices and forecasts, as delivered through the evcc template, are read three times a day, stored in this repository and published as part of the comparison.
+          required: true
+  - type: dropdown
+    id: key
+    attributes:
+      label: Key
+      description: |
+        Without a key the comparison sees what an evcc user without a key sees. If your template requires a key, or a key unlocks a longer forecast, you can hand one to the maintainers. It is stored as a repository secret and appears in no file and no log.
+      options:
+        - No key needed
+        - I will send a key to the maintainers
+        - Compare without a key
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything we should know
+      description: For example the time of day your forecast is updated, or zones that should be left out.

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Embedding example</title>
+<style>
+  body { font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; max-width: 780px; margin: 0 auto; padding: 24px 20px 56px; color: #191919; background: #ffffff; }
+  body.dark { color: #efefef; background: #191919; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 32px 0 8px; }
+  .host { display: flex; gap: 16px; flex-wrap: wrap; padding: 12px 14px; border: 1px dashed #9c9c9c; border-radius: 8px; margin: 16px 0; }
+  .host label { display: grid; gap: 4px; font-size: 13px; }
+  select { font: inherit; padding: 6px 8px; }
+  iframe { width: 100%; border: 0; min-height: 300px; display: block; }
+  .muted { color: #777777; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>Embedding example</h1>
+<p class="muted">This page stands in for a documentation page. The controls in the dashed box belong to the host: its country filter, its theme and its language. The table below follows them.</p>
+
+<div class="host">
+  <label>Country filter of the host
+    <select id="country">
+      <option value="">All countries</option>
+      <option value="AT">Austria</option>
+      <option value="FI">Finland</option>
+      <option value="DE" selected>Germany</option>
+      <option value="NL">Netherlands</option>
+      <option value="SE">Sweden</option>
+    </select>
+  </label>
+  <label>Theme of the host
+    <select id="theme"><option value="light">Light</option><option value="dark">Dark</option></select>
+  </label>
+  <label>Language of the host
+    <select id="lang"><option value="en">English</option><option value="de">Deutsch</option><option value="fr">Français (falls back to English)</option></select>
+  </label>
+  <label>Data
+    <select id="data"><option value="sample">Sample</option><option value="live">Measured</option></select>
+  </label>
+</div>
+
+<h2>Choosing a price forecast</h2>
+<p>Several services forecast prices beyond the day-ahead auction. The table shows how close each one was to the published prices in your country, and what the charging window it would have picked cost extra.</p>
+
+<iframe id="frame" title="Price forecast comparison" loading="lazy"></iframe>
+
+<script>
+  var frame = document.getElementById('frame');
+  var country = document.getElementById('country');
+  var theme = document.getElementById('theme');
+  var lang = document.getElementById('lang');
+  var data = document.getElementById('data');
+
+  // first load: everything in the address
+  frame.src = 'index.html#embed=1&lang=' + lang.value + '&country=' + country.value + '&theme=' + theme.value + '&data=' + data.value;
+
+  // later changes: one message, no reload
+  function send() {
+    document.body.className = theme.value;
+    frame.contentWindow.postMessage({ type: 'fc-set', country: country.value, lang: lang.value, theme: theme.value, data: data.value }, '*');
+  }
+  [country, theme, lang, data].forEach(function (el) { el.addEventListener('change', send); });
+
+  // the table reports the height it needs
+  window.addEventListener('message', function (e) {
+    if (e.source === frame.contentWindow && e.data && e.data.type === 'fc-height') frame.style.height = e.data.height + 'px';
+  });
+</script>
+</body>
+</html>

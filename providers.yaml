@@ -1,0 +1,247 @@
+# Providers of multi-day electricity price forecasts that have a tariff template in evcc.
+#
+# One entry per evcc template. The comparison fetches through that template and
+# adds nothing of its own, so a provider is measured on what evcc users receive.
+#
+# consent.status
+#   granted   the provider agreed in public (consent.ref links the statement).
+#             Its forecasts are fetched, stored in this repository and scored.
+#   pending   asked or not asked yet. Listed, not fetched.
+#   declined  the provider does not want to take part. Listed, not fetched.
+#
+# key
+#   The name of the repository secret that holds the provider's key. The key
+#   itself is never written to this file, to a snapshot or to a log.
+#   A provider that wants its longer paid horizon in the comparison hands a key
+#   to the repository admins, who store it as that secret.
+
+# evcc price templates that mark forecast slots but are left out, with the reason.
+# "fcompare check" reports every other such template that is missing below.
+not_compared:
+  demo-dynamic-grid: Demo data of evcc, no provider.
+  energy-charts-api: Published day-ahead prices only, no forecast beyond them.
+  stromligning: Danish end user prices of one grid supplier and product, not the spot price of a bidding zone.
+
+providers:
+  - id: energypriceforecast
+    name: Energy Price Forecast EU
+    url: https://energypriceforecast.eu
+    template: energypriceforecast
+    zone_param: region
+    params: { currency: EUR, horizon: 120 }
+    key: { param: apikey, env: FC_KEY_ENERGYPRICEFORECAST, required: false }
+    horizon: { free_hours: 48, key_hours: 120 }
+    consent:
+      status: granted
+      date: 2026-12-30
+      ref: ""
+      note: Statement of the operator, who also wrote the first version of this comparison.
+    zones:
+      DE-LU: DE
+      NL: NL
+      BE: BE
+      DK1: DK1
+      DK2: DK2
+      FR: FR
+      AT: AT
+      CZ: CZ
+      PL: PL
+      FI: FI
+      SE1: SE1
+      SE2: SE2
+      SE3: SE3
+      SE4: SE4
+      NO1: NO1
+      NO2: NO2
+      NO3: NO3
+      NO4: NO4
+      NO5: NO5
+      CH: CH
+      IT-NORD: ITN
+      IT-CNOR: IT_CNOR
+      IT-CSUD: IT_CSUD
+      IT-SUD: IT_SUD
+      IT-CALA: IT_CALA
+      IT-SICI: IT_SICI
+      IT-SARD: IT_SARD
+      SK: SK
+      RO: RO
+      ES: ES
+      PT: PT
+      GR: GR
+      BG: BG
+      HU: HU
+      SI: SI
+      HR: HR
+      GB: GB
+
+  - id: energyforecast
+    name: Energy Forecast
+    url: https://www.energyforecast.de
+    template: energyforecast
+    zone_param: domain
+    # charges and tax set to zero, so the series is the plain spot price
+    params: { charges: 0, tax: 0 }
+    key: { param: token, env: FC_KEY_ENERGYFORECAST, required: true }
+    horizon: { free_hours: 0, key_hours: 0 }
+    consent: { status: pending, date: "", ref: "" }
+    zones:
+      DE-LU: DE-LU
+      AT: AT
+      FR: FR
+      NL: NL
+      BE: BE
+      PL: PL
+      DK1: DK1
+      DK2: DK2
+      CH: CH
+      CZ: CZ
+      HU: HU
+      SI: SI
+      IT-NORD: IT-North
+      NO2: NO2
+      SE4: SE4
+
+  - id: epex-predictor
+    name: EPEX Predictor
+    url: https://epexpredictor.batzill.com
+    template: epex-predictor
+    zone_param: region
+    key: { required: false }
+    horizon: { free_hours: 0, key_hours: 0 }
+    consent: { status: pending, date: "", ref: "" }
+    zones:
+      DE-LU: DE
+      AT: AT
+      BE: BE
+      FR: FR
+      NL: NL
+      SE1: SE1
+      SE2: SE2
+      SE3: SE3
+      SE4: SE4
+      DK1: DK1
+      DK2: DK2
+      ES: ES
+      PT: PT
+
+  - id: spotforecast
+    name: spotforecast.eu
+    url: https://spotforecast.eu
+    template: spotforecast
+    zone_param: zone
+    key: { param: apikey, env: FC_KEY_SPOTFORECAST, required: true }
+    horizon: { free_hours: 168, key_hours: 168 }
+    consent: { status: pending, date: "", ref: "" }
+    zones:
+      AL: AL
+      AT: AT
+      BE: BE
+      BG: BG
+      CZ: CZ
+      DE-LU: DE
+      DK1: DK1
+      DK2: DK2
+      EE: EE
+      ES: ES
+      FI: FI
+      FR: FR
+      GR: GR
+      HR: HR
+      HU: HU
+      IT-CALA: IT-CALA
+      IT-CNOR: IT-CNOR
+      IT-CSUD: IT-CSUD
+      IT-NORD: IT-NORD
+      IT-SARD: IT-SARD
+      IT-SICI: IT-SICI
+      IT-SUD: IT-SUD
+      LT: LT
+      LV: LV
+      MK: MK
+      NL: NL
+      PL: PL
+      PT: PT
+      RO: RO
+      RS: RS
+      SE3: SE3
+      SE4: SE4
+      SI: SI
+      SK: SK
+      XK: XK
+
+  - id: voltcast
+    name: Voltcast
+    url: https://voltcast.com
+    template: voltcast
+    zone_param: zone
+    key: { param: apikey, env: FC_KEY_VOLTCAST, required: true }
+    # the evcc template asks for 48 hours
+    horizon: { free_hours: 48, key_hours: 48 }
+    consent: { status: pending, date: "", ref: "" }
+    note: The free key covers DE-LU only. The template does not mark forecast slots.
+    zones:
+      AL: AL
+      AT: AT
+      BE: BE
+      BG: BG
+      CH: CH
+      CZ: CZ
+      DE-LU: DE-LU
+      DK1: DK1
+      DK2: DK2
+      EE: EE
+      ES: ES
+      FI: FI
+      FR: FR
+      GR: GR
+      HR: HR
+      HU: HU
+      IE-SEM: IE-SEM
+      IT-CALA: IT-CALA
+      IT-CNOR: IT-CNOR
+      IT-CSUD: IT-CSUD
+      IT-NORD: IT-NORD
+      IT-SARD: IT-SARD
+      IT-SICI: IT-SICI
+      IT-SUD: IT-SUD
+      LT: LT
+      LV: LV
+      ME: ME
+      MK: MK
+      NL: NL
+      NO1: NO1
+      NO2: NO2
+      NO3: NO3
+      NO4: NO4
+      NO5: NO5
+      PL: PL
+      PT: PT
+      RO: RO
+      RS: RS
+      SE1: SE1
+      SE2: SE2
+      SE3: SE3
+      SE4: SE4
+      SI: SI
+      SK: SK
+      UA: UA
+      XK: XK
+
+  - id: spotovyradar
+    name: Spotový Radar
+    url: https://spotovyradar.cz
+    template: spotovyradar
+    # the market follows the account, so every zone needs a key of its own:
+    # FC_KEY_SPOTOVYRADAR_CZ, FC_KEY_SPOTOVYRADAR_SK, FC_KEY_SPOTOVYRADAR_PL
+    zone_param: ""
+    params: { price: spot }
+    key: { param: apikey, env: FC_KEY_SPOTOVYRADAR, required: true, per_zone: true }
+    horizon: { free_hours: 0, key_hours: 72 }
+    # prices in the currency of the market, converted for the comparison
+    zone_currency: { CZ: CZK, PL: PLN }
+    consent: { status: pending, date: "", ref: "" }
+    zones:
+      CZ: CZ
+      SK: SK
+      PL: PL

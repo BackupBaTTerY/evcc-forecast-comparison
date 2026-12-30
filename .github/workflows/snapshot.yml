@@ -1,0 +1,81 @@
+name: snapshot
+
+# Reads all providers three times a day, scores what is on record and publishes the page.
+#
+# 05:15 UTC  early reading
+# 09:15 UTC  the reading that is scored: the last one before 10:00 UTC
+# 15:15 UTC  brings the published prices of the next day, the reference
+#
+# GitHub may start a scheduled run late. A 09:15 run that starts after 10:00
+# is not scored; the 05:15 reading is used for that day instead, for all providers alike.
+
+on:
+  schedule:
+    - cron: "15 5 * * *"
+    - cron: "15 9 * * *"
+    - cron: "15 15 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: snapshot
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Build
+        run: go build -o fcompare ./cmd/fcompare
+
+      # The keys are repository secrets. Only the admins of the repository can
+      # set them, nobody can read them back, and runs for pull requests from
+      # forks do not receive them. A provider without a stored key is read
+      # without one, or skipped if its template requires one.
+      - name: Fetch
+        env:
+          FC_KEY_ENERGYPRICEFORECAST: ${{ secrets.FC_KEY_ENERGYPRICEFORECAST }}
+          FC_KEY_ENERGYFORECAST: ${{ secrets.FC_KEY_ENERGYFORECAST }}
+          FC_KEY_SPOTFORECAST: ${{ secrets.FC_KEY_SPOTFORECAST }}
+          FC_KEY_VOLTCAST: ${{ secrets.FC_KEY_VOLTCAST }}
+          FC_KEY_SPOTOVYRADAR_CZ: ${{ secrets.FC_KEY_SPOTOVYRADAR_CZ }}
+          FC_KEY_SPOTOVYRADAR_SK: ${{ secrets.FC_KEY_SPOTOVYRADAR_SK }}
+          FC_KEY_SPOTOVYRADAR_PL: ${{ secrets.FC_KEY_SPOTOVYRADAR_PL }}
+        run: ./fcompare fetch
+
+      - name: Score
+        run: |
+          ./fcompare score
+          ./fcompare sample
+
+      - name: Commit readings
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || git commit -m "Readings of $(date -u +'%Y-%m-%d %H:%M') UTC"
+          git push
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  publish:
+    needs: snapshot
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

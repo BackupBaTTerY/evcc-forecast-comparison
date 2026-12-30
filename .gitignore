@@ -1,0 +1,12 @@
+# build output
+/bin/
+
+# local test runs, may hold forecasts of providers that have not agreed yet
+/data-local/
+/preview/
+
+# written by "fcompare score", "sample" and "bundle": built for every publication, not kept
+/site/data/
+/site/standalone.html
+
+*.tmp

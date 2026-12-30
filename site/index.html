@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Price forecast comparison for evcc</title>
+<style>
+  :root {
+    color-scheme: light;
+    --surface: #ffffff;
+    --surface-2: #f5f6f7;
+    --line: #e2e4e7;
+    --text: #191919;
+    --text-2: #666666;
+    --accent: #257de0;
+    --bar: #257de0;
+    --warn-bg: #fff6e0;
+    --warn-line: #d28e05;
+    --warn-text: #5c3d00;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --surface: #191919;
+      --surface-2: #232323;
+      --line: #3a3a3a;
+      --text: #efefef;
+      --text-2: #9c9c9c;
+      --accent: #6aaef5;
+      --bar: #338ced;
+      --warn-bg: #3a2c05;
+      --warn-line: #d28e05;
+      --warn-text: #f5dfa8;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --surface: #191919;
+    --surface-2: #232323;
+    --line: #3a3a3a;
+    --text: #efefef;
+    --text-2: #9c9c9c;
+    --accent: #6aaef5;
+    --bar: #338ced;
+    --warn-bg: #3a2c05;
+    --warn-line: #d28e05;
+    --warn-text: #f5dfa8;
+  }
+  /* embedded in another page: only the controls and the table */
+  .embed body { background: transparent; }
+  .embed main { max-width: none; padding: 0 0 4px; }
+  .embed header, .embed .full-only { display: none; }
+  .embed .controls { margin-top: 0; }
+  .embed th, .embed td { padding-left: 6px; padding-right: 6px; }
+  .embed td.cell { min-width: 64px; }
+  .embed th:first-child, .embed td:first-child { min-width: 150px; }
+  .embed-only { display: none; }
+  .embed .embed-only { display: block; margin-top: 12px; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--surface); color: var(--text);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 1080px; margin: 0 auto; padding: 24px 20px 56px; }
+  header { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+  h1 { font-size: 24px; line-height: 1.25; margin: 0 0 4px; }
+  h2 { font-size: 18px; margin: 40px 0 8px; }
+  p { margin: 0 0 12px; }
+  .sub { color: var(--text-2); max-width: 60ch; }
+  a { color: var(--accent); }
+  .switch { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .switch button {
+    font: inherit; padding: 6px 12px; border: 0; background: transparent; color: var(--text-2); cursor: pointer;
+  }
+  .switch button[aria-pressed="true"] { background: var(--surface-2); color: var(--text); font-weight: 600; }
+  .switch button + button { border-left: 1px solid var(--line); }
+  .top { display: flex; gap: 8px; flex-wrap: wrap; }
+  .controls { display: flex; gap: 16px 20px; flex-wrap: wrap; align-items: flex-end; margin: 24px 0 16px; }
+  .controls label { display: grid; gap: 4px; font-size: 13px; color: var(--text-2); }
+  select {
+    font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line);
+    border-radius: 8px; padding: 7px 10px; min-width: 150px; max-width: 100%;
+  }
+  .banner {
+    border: 1px solid var(--warn-line); background: var(--warn-bg); color: var(--warn-text);
+    border-radius: 8px; padding: 10px 14px; margin: 0 0 16px; display: flex; gap: 10px;
+  }
+  .banner.sample { border-style: dashed; }
+  .banner strong { display: block; }
+  .note { color: var(--text-2); font-size: 13px; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { padding: 9px 10px; text-align: right; border-bottom: 1px solid var(--line); vertical-align: top; white-space: nowrap; }
+  th { font-size: 13px; font-weight: 600; color: var(--text-2); }
+  th:first-child, td:first-child { text-align: left; white-space: normal; min-width: 190px; }
+  td.cell { font-variant-numeric: tabular-nums; min-width: 86px; cursor: default; }
+  td.cell:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .value { display: block; }
+  .best .value { font-weight: 700; }
+  .mark { font-size: 12px; margin-left: 3px; }
+  .bar { display: block; height: 4px; border-radius: 2px; background: var(--bar); margin: 5px 0 0 auto; min-width: 2px; }
+  .prelim .value { font-style: italic; }
+  .prelim .bar {
+    background: repeating-linear-gradient(135deg, var(--bar) 0 3px, transparent 3px 6px);
+  }
+  .days { display: block; font-size: 12px; color: var(--text-2); }
+  .empty { color: var(--text-2); }
+  .status { text-align: left; color: var(--text-2); font-style: italic; white-space: normal; }
+  .tag {
+    display: inline-block; font-size: 12px; border: 1px solid var(--line); border-radius: 10px;
+    padding: 0 7px; color: var(--text-2); margin-left: 6px; white-space: nowrap;
+  }
+  .legend { display: flex; gap: 6px 22px; flex-wrap: wrap; margin: 12px 0 0; }
+  .parts td, .parts th { text-align: left; white-space: normal; }
+  .parts code { white-space: nowrap; }
+  details { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; }
+  summary { cursor: pointer; font-weight: 600; }
+  details ol { margin: 10px 0 0; padding-left: 20px; }
+  details li { margin-bottom: 6px; }
+  footer { margin-top: 40px; color: var(--text-2); font-size: 13px; }
+  #tip {
+    position: fixed; z-index: 10; pointer-events: none; max-width: 280px; display: none;
+    background: var(--text); color: var(--surface); border-radius: 6px; padding: 8px 10px; font-size: 13px; line-height: 1.4;
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1 data-t="title"></h1>
+      <p class="sub" data-t="subtitle"></p>
+    </div>
+    <div class="top">
+      <div class="switch" id="dataset" role="group"></div>
+      <div class="switch" id="lang" role="group">
+        <button type="button" data-lang="en">EN</button><button type="button" data-lang="de">DE</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="sample-banner"></div>
+
+  <div class="controls">
+    <label><span data-t="country"></span><select id="country"></select></label>
+    <label id="zone-label"><span data-t="zone"></span><select id="zone"></select></label>
+    <label><span data-t="criterion"></span><select id="metric"></select></label>
+    <label><span data-t="basis"></span>
+      <span class="switch" id="basis" role="group">
+        <button type="button" data-basis="common"></button><button type="button" data-basis="own"></button>
+      </span>
+    </label>
+  </div>
+
+  <div id="warning"></div>
+  <p class="note" id="metric-note"></p>
+  <div class="scroll"><table id="scores"></table></div>
+  <div class="legend note" id="legend"></div>
+
+  <p class="note embed-only"><a id="more" target="_blank" rel="noopener" data-t="more"></a></p>
+
+  <div class="full-only">
+  <h2 data-t="participants"></h2>
+  <p class="note" data-t="participantsNote"></p>
+  <div class="scroll"><table class="parts" id="participants"></table></div>
+
+  <h2 data-t="method"></h2>
+  <details>
+    <summary data-t="methodSummary"></summary>
+    <ol id="method-list"></ol>
+  </details>
+
+  <footer id="footer"></footer>
+  </div>
+</main>
+<div id="tip" role="tooltip"></div>
+
+<script src="data/scores.js"></script>
+<script src="data/sample.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var T = {
+    en: {
+      title: 'Electricity price forecasts in evcc, compared',
+      subtitle: 'Which forecast came closest to the published day-ahead prices, by country and by days ahead. Every provider is read through its evcc tariff template, at the same minute.',
+      live: 'Measured', sample: 'Sample',
+      sampleTitle: 'Sample data',
+      sampleText: 'Providers, prices and results on this view are made up. They show what the comparison looks like once enough days are recorded.',
+      country: 'Country', zone: 'Bidding zone', criterion: 'Criterion', basis: 'Days counted',
+      common: 'Same days for all', own: 'All days of each',
+      provider: 'Provider', lead: 'D+', within: 'up to D+',
+      mae: 'Average error', win: 'Extra cost of a {h} h charging window', plan: 'Extra cost with a free choice of day',
+      bias: 'Level: too high or too low', avail: 'Days delivered',
+      maeNote: 'Average distance between forecast and published price per hour, in ct/kWh. Lower is better.',
+      winNote: 'You charge in the {h} hours the forecast calls cheapest on that day. This is what it cost more per kWh than the {h} hours that really were cheapest. Lower is better.',
+      planNote: 'You may charge on any of the next days and pick the 3 hours the forecast calls cheapest. This is what it cost more per kWh than the best 3 hours of those days. A long forecast only helps if this stays low.',
+      biasNote: 'Average of forecast minus published price, in ct/kWh. Above zero the forecast was too high, below zero too low. Closest to zero is best.',
+      availNote: 'Share of days on which the provider delivered a complete forecast for that day. Higher is better.',
+      warnTitle: 'Not a fair comparison yet',
+      warnText: 'This view rests on {n} of the {min} days needed. The figures can still change a lot.',
+      warnTextRange: 'Some figures on this view rest on as few as {n} of the {min} days needed. They can still change a lot.',
+      noData: 'No day can be scored for this zone yet. A day counts once its prices are published.',
+      best: 'best in this column', prelim: 'fewer than {min} days, preliminary', bar: 'bar length: size of the figure within the column',
+      pending: 'has not agreed to the comparison yet', declined: 'does not take part', nothing: 'no forecast recorded yet', noKey: 'no key stored',
+      notScored: 'recorded, no day scored yet',
+      participants: 'Who takes part',
+      participantsNote: 'A provider is only read, stored and scored after it agreed in public. A provider with a longer paid forecast can hand a key to the maintainers, so that the longer forecast is compared too.',
+      pTemplate: 'evcc template', pConsent: 'Consent', pKey: 'Key', pHorizon: 'Forecast in this zone', pZones: 'Zones', pLast: 'Last reading', pRef: 'Published prices',
+      granted: 'agreed', keyRequired: 'required', keyOptional: 'optional', keyNone: 'not needed', keyUsed: 'used here', keyNotUsed: 'not used here',
+      upTo: 'up to D+{k}', notInZone: 'not offered', zonesOk: '{ok} of {total} zones',
+      refOk: 'match the others', refDev: '{v} ct/kWh off the others', refAlone: 'no second source',
+      method: 'How it is measured', methodSummary: 'The rules',
+      m1: 'The forecasts are read three times a day through evcc\'s own tariff templates, all providers in the same minute. Nothing is added or converted beyond what evcc does.',
+      m2: 'Scored is the last reading before {cutoff} UTC. At that time no price for the next day is published. D+1 is the next day, D+2 the day after, each from midnight to midnight Central European Time.',
+      m3: 'The published prices come from the providers themselves, read after the auction. Where several providers deliver them, the median counts. The table of participants shows when a provider\'s published prices differ from the others.',
+      m4: 'All figures are in ct/kWh on hourly means, without charges and taxes. A day counts only when the provider delivered all of its hours.',
+      m5: '"Same days for all" uses only days on which every provider in a column delivered. "All days of each" uses every day a provider delivered, so providers may be measured on different days.',
+      m6: 'Below {min} days a figure is marked as preliminary.',
+      m7: 'Code, rules, raw readings and results are public. Anyone can recalculate the table.',
+      generated: 'Updated {t}', runs: '{n} readings', evcc: 'evcc {v}', json: 'Data as JSON',
+      more: 'Who takes part, how it is measured, all data',
+      source: 'Code, rules and how to take part',
+      tipDays: '{n} days', tipRange: 'issued {a} to {b}', tipAvail: 'delivered on {v} of the days'
+    },
+    de: {
+      title: 'Strompreisprognosen in evcc im Vergleich',
+      subtitle: 'Welche Prognose lag am nächsten an den veröffentlichten Day-Ahead-Preisen, je Land und Vorlauftag. Jeder Anbieter wird über seine evcc-Tarifvorlage abgerufen, alle in derselben Minute.',
+      live: 'Gemessen', sample: 'Beispiel',
+      sampleTitle: 'Beispieldaten',
+      sampleText: 'Anbieter, Preise und Ergebnisse dieser Ansicht sind frei erfunden. Sie zeigen, wie der Vergleich aussieht, sobald genug Tage aufgezeichnet sind.',
+      country: 'Land', zone: 'Gebotszone', criterion: 'Kriterium', basis: 'Gezählte Tage',
+      common: 'Gleiche Tage für alle', own: 'Alle Tage je Anbieter',
+      provider: 'Anbieter', lead: 'T+', within: 'bis T+',
+      mae: 'Mittlerer Fehler', win: 'Mehrkosten eines {h}-h-Ladefensters', plan: 'Mehrkosten bei freier Wahl des Tages',
+      bias: 'Niveau: zu hoch oder zu tief', avail: 'Gelieferte Tage',
+      maeNote: 'Mittlerer Abstand zwischen Prognose und veröffentlichtem Preis je Stunde, in ct/kWh. Kleiner ist besser.',
+      winNote: 'Geladen wird in den {h} Stunden, die die Prognose an diesem Tag für die billigsten hält. So viel teurer war das je kWh als die {h} Stunden, die wirklich am billigsten waren. Kleiner ist besser.',
+      planNote: 'Geladen werden darf an jedem der nächsten Tage, gewählt werden die 3 Stunden, die die Prognose für die billigsten hält. So viel teurer war das je kWh als die besten 3 Stunden dieser Tage. Eine lange Prognose hilft nur, wenn dieser Wert klein bleibt.',
+      biasNote: 'Mittel aus Prognose minus veröffentlichtem Preis, in ct/kWh. Über null lag die Prognose zu hoch, unter null zu tief. Am besten ist der Wert, der null am nächsten ist.',
+      availNote: 'Anteil der Tage, an denen der Anbieter für diesen Tag eine vollständige Prognose geliefert hat. Größer ist besser.',
+      warnTitle: 'Noch kein fairer Vergleich',
+      warnText: 'Diese Ansicht beruht auf {n} von {min} nötigen Tagen. Die Zahlen können sich noch stark ändern.',
+      warnTextRange: 'Manche Zahlen dieser Ansicht beruhen auf nur {n} von {min} nötigen Tagen. Sie können sich noch stark ändern.',
+      noData: 'Für diese Zone lässt sich noch kein Tag auswerten. Ein Tag zählt, sobald seine Preise veröffentlicht sind.',
+      best: 'bester Wert der Spalte', prelim: 'weniger als {min} Tage, vorläufig', bar: 'Balkenlänge: Größe des Werts innerhalb der Spalte',
+      pending: 'hat dem Vergleich noch nicht zugestimmt', declined: 'nimmt nicht teil', nothing: 'noch keine Prognose aufgezeichnet', noKey: 'kein Schlüssel hinterlegt',
+      notScored: 'aufgezeichnet, noch kein Tag auswertbar',
+      participants: 'Wer teilnimmt',
+      participantsNote: 'Ein Anbieter wird erst abgerufen, gespeichert und ausgewertet, wenn er öffentlich zugestimmt hat. Wer eine längere bezahlte Prognose anbietet, kann den Betreuern einen Schlüssel geben, damit auch die längere Prognose verglichen wird.',
+      pTemplate: 'evcc-Vorlage', pConsent: 'Zustimmung', pKey: 'Schlüssel', pHorizon: 'Prognose in dieser Zone', pZones: 'Zonen', pLast: 'Letzter Abruf', pRef: 'Veröffentlichte Preise',
+      granted: 'zugestimmt', keyRequired: 'nötig', keyOptional: 'optional', keyNone: 'nicht nötig', keyUsed: 'hier verwendet', keyNotUsed: 'hier nicht verwendet',
+      upTo: 'bis T+{k}', notInZone: 'nicht angeboten', zonesOk: '{ok} von {total} Zonen',
+      refOk: 'stimmen mit den anderen überein', refDev: '{v} ct/kWh neben den anderen', refAlone: 'keine zweite Quelle',
+      method: 'So wird gemessen', methodSummary: 'Die Regeln',
+      m1: 'Die Prognosen werden dreimal täglich über evccs eigene Tarifvorlagen abgerufen, alle Anbieter in derselben Minute. Es wird nichts ergänzt oder umgerechnet, was evcc nicht auch tut.',
+      m2: 'Gewertet wird der letzte Abruf vor {cutoff} UTC. Zu dieser Zeit ist noch kein Preis für den Folgetag veröffentlicht. T+1 ist der Folgetag, T+2 der Tag danach, jeweils von Mitternacht bis Mitternacht mitteleuropäischer Zeit.',
+      m3: 'Die veröffentlichten Preise kommen von den Anbietern selbst, abgerufen nach der Auktion. Liefern mehrere Anbieter sie, zählt der Median. Die Teilnehmertabelle zeigt, wenn die veröffentlichten Preise eines Anbieters von den anderen abweichen.',
+      m4: 'Alle Werte sind in ct/kWh auf Stundenmitteln, ohne Abgaben und Steuern. Ein Tag zählt nur, wenn der Anbieter alle seine Stunden geliefert hat.',
+      m5: '„Gleiche Tage für alle“ nimmt nur Tage, an denen jeder Anbieter einer Spalte geliefert hat. „Alle Tage je Anbieter“ nimmt jeden gelieferten Tag, die Anbieter werden dann unter Umständen an verschiedenen Tagen gemessen.',
+      m6: 'Unter {min} Tagen ist ein Wert als vorläufig markiert.',
+      m7: 'Code, Regeln, Rohabrufe und Ergebnisse sind öffentlich. Jeder kann die Tabelle nachrechnen.',
+      generated: 'Stand {t}', runs: '{n} Abrufe', evcc: 'evcc {v}', json: 'Daten als JSON',
+      more: 'Wer teilnimmt, wie gemessen wird, alle Daten',
+      source: 'Code, Regeln und Teilnahme',
+      tipDays: '{n} Tage', tipRange: 'ausgegeben {a} bis {b}', tipAvail: 'an {v} der Tage geliefert'
+    }
+  };
+
+  var REPO = 'https://github.com/BackupBaTTerY/evcc-forecast-comparison';
+  var sets = { live: window.FC_DATA || null, sample: window.FC_SAMPLE || null };
+  var state = { lang: 'en', data: 'live', country: '', zone: '', metric: 'mae', basis: 'common', embed: false };
+
+  readParams();
+  if (!state.langSet) state.lang = (navigator.language || 'en').toLowerCase().indexOf('de') === 0 ? 'de' : 'en';
+  if (!sets[state.data]) state.data = sets.live ? 'live' : 'sample';
+  if (state.embed) document.documentElement.classList.add('embed');
+
+  // Parameters may come after "?" or after "#":
+  //   lang=en|de  data=live|sample  zone=DE-LU  country=de  m=mae|win3|plan|bias|avail  days=common|own
+  //   embed=1 shows only the controls and the table, theme=light|dark overrides the system setting
+  function readParams() {
+    (location.search.replace(/^\?/, '') + '&' + location.hash.replace(/^#/, '')).split('&').forEach(function (part) {
+      var kv = part.split('=');
+      if (kv.length !== 2) return;
+      apply(kv[0], decodeURIComponent(kv[1]));
+    });
+  }
+
+  function apply(k, v) {
+    if (k === 'lang') { state.lang = T[v] ? v : 'en'; state.langSet = true; }
+    if (k === 'data' && (v === 'live' || v === 'sample')) state.data = v;
+    if (k === 'zone') state.zone = v;
+    if (k === 'country' && v) state.wantCountry = v.toUpperCase();
+    if (k === 'm') state.metric = v;
+    if (k === 'days' && (v === 'common' || v === 'own')) state.basis = v;
+    if (k === 'embed') state.embed = v === '1';
+    if (k === 'theme') {
+      if (v === 'light' || v === 'dark') document.documentElement.setAttribute('data-theme', v);
+      else document.documentElement.removeAttribute('data-theme');
+    }
+  }
+
+  function writeHash() {
+    if (state.embed) return;
+    var h = '#zone=' + encodeURIComponent(state.zone) + '&m=' + state.metric + '&days=' + state.basis +
+      '&data=' + state.data + '&lang=' + state.lang;
+    try { history.replaceState(null, '', h); } catch (e) { /* some hosts forbid it */ }
+  }
+
+  // An embedding page can change country, language and theme without a reload:
+  //   frame.contentWindow.postMessage({ type: 'fc-set', country: 'DE', lang: 'en', theme: 'dark' }, origin)
+  // and receives the height the table needs: { type: 'fc-height', height: 512 }
+  window.addEventListener('message', function (e) {
+    if (!e.data || e.data.type !== 'fc-set') return;
+    ['country', 'lang', 'theme', 'data'].forEach(function (k) {
+      if (typeof e.data[k] === 'string') apply(k, e.data[k]);
+    });
+    render();
+  });
+
+  function reportHeight() {
+    if (window.parent === window) return;
+    window.parent.postMessage({ type: 'fc-height', height: Math.ceil(document.documentElement.getBoundingClientRect().height) }, '*');
+  }
+  window.addEventListener('resize', reportHeight);
+
+  function t(key, vars) {
+    var s = (T[state.lang] && T[state.lang][key]) || T.en[key] || key;
+    Object.keys(vars || {}).forEach(function (k) { s = s.split('{' + k + '}').join(vars[k]); });
+    return s;
+  }
+
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === 'text') node.textContent = attrs[k];
+      else if (k === 'class') node.className = attrs[k];
+      else node.setAttribute(k, attrs[k]);
+    });
+    (children || []).forEach(function (c) { if (c) node.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return node;
+  }
+
+  function num(v, digits) {
+    return new Intl.NumberFormat(state.lang, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v);
+  }
+
+  function data() { return sets[state.data]; }
+
+  function metrics(d) {
+    var list = [{ id: 'mae', label: t('mae'), note: t('maeNote') }];
+    (d.windows || []).forEach(function (h) {
+      list.push({ id: 'win' + h, label: t('win', { h: h }), note: t('winNote', { h: h }), win: String(h) });
+    });
+    list.push({ id: 'plan', label: t('plan'), note: t('planNote') });
+    list.push({ id: 'bias', label: t('bias'), note: t('biasNote') });
+    list.push({ id: 'avail', label: t('avail'), note: t('availNote') });
+    return list;
+  }
+
+  // value and number of days of one provider in one column
+  function cellOf(ps, metric, k, basis) {
+    if (!ps) return null;
+    if (metric.id === 'plan') {
+      var p = ps.plan && ps.plan[k];
+      if (!p || p[basis].n === 0 || p[basis].cost == null) return null;
+      return { v: p[basis].cost, n: p[basis].n };
+    }
+    var lead = ps.leads && ps.leads[k];
+    if (!lead) return null;
+    if (metric.id === 'avail') {
+      return lead.avail == null ? null : { v: lead.avail * 100, n: lead.own.n, avail: lead.avail };
+    }
+    var agg = lead[basis];
+    if (!agg || agg.n === 0) return null;
+    var v = metric.id === 'mae' ? agg.mae : metric.id === 'bias' ? agg.bias : agg.win && agg.win[metric.win];
+    return v == null ? null : { v: v, n: agg.n, avail: lead.avail };
+  }
+
+  function better(metric, a, b) {
+    if (metric.id === 'avail') return a > b;
+    if (metric.id === 'bias') return Math.abs(a) < Math.abs(b);
+    return a < b;
+  }
+
+  function zonesOfCountry(d, country) {
+    return d.zones.filter(function (z) { return z.country === country && offered(d, z.id).length > 0; });
+  }
+
+  function offered(d, zone) {
+    return d.providers.filter(function (p) { return p.zones.indexOf(zone) >= 0; });
+  }
+
+  function countryName(d, code) {
+    var c = d.countries[code] || {};
+    return c[state.lang] || c.en || code;
+  }
+
+  function render() {
+    var d = data();
+    document.documentElement.lang = state.lang;
+    document.querySelectorAll('[data-t]').forEach(function (n) { n.textContent = t(n.getAttribute('data-t')); });
+    document.title = t('title');
+
+    // data set and language switches
+    var ds = document.getElementById('dataset');
+    ds.replaceChildren();
+    ['live', 'sample'].forEach(function (name) {
+      if (!sets[name]) return;
+      var b = el('button', { type: 'button', text: t(name), 'aria-pressed': String(state.data === name) });
+      b.onclick = function () { state.data = name; state.zone = ''; render(); };
+      ds.appendChild(b);
+    });
+    document.querySelectorAll('#lang button').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-lang') === state.lang));
+      b.onclick = function () { state.lang = b.getAttribute('data-lang'); render(); };
+    });
+    document.querySelectorAll('#basis button').forEach(function (b) {
+      var name = b.getAttribute('data-basis');
+      b.textContent = t(name);
+      b.setAttribute('aria-pressed', String(state.basis === name));
+      b.onclick = function () { state.basis = name; render(); };
+    });
+
+    var banner = document.getElementById('sample-banner');
+    banner.replaceChildren();
+    if (!d) return;
+    if (d.dataset === 'sample') {
+      banner.appendChild(el('div', { class: 'banner sample' }, [
+        el('span', { text: '◇', 'aria-hidden': 'true' }),
+        el('div', {}, [el('strong', { text: t('sampleTitle') }), t('sampleText')])
+      ]));
+    }
+
+    // country and zone
+    var known = d.zones.filter(function (z) { return offered(d, z.id).length > 0; });
+    var current = known.filter(function (z) { return z.id === state.zone; })[0];
+    if (state.wantCountry) {
+      var asked = zonesOfCountry(d, state.wantCountry)[0];
+      if (asked && (!current || current.country !== state.wantCountry)) current = asked;
+      state.wantCountry = '';
+    }
+    if (!current) {
+      current = known.filter(function (z) { return z.id === 'DE-LU'; })[0] || known[0];
+    }
+    if (!current) return;
+    state.zone = current.id;
+    state.country = current.country;
+
+    var countries = [];
+    known.forEach(function (z) { if (countries.indexOf(z.country) < 0) countries.push(z.country); });
+    countries.sort(function (a, b) { return countryName(d, a).localeCompare(countryName(d, b), state.lang); });
+
+    var cs = document.getElementById('country');
+    cs.replaceChildren();
+    countries.forEach(function (c) {
+      var o = el('option', { value: c, text: countryName(d, c) });
+      if (c === state.country) o.selected = true;
+      cs.appendChild(o);
+    });
+    cs.onchange = function () { state.zone = zonesOfCountry(d, cs.value)[0].id; render(); };
+
+    var zones = zonesOfCountry(d, state.country);
+    var zs = document.getElementById('zone');
+    zs.replaceChildren();
+    zones.forEach(function (z) {
+      var o = el('option', { value: z.id, text: z.id });
+      if (z.id === state.zone) o.selected = true;
+      zs.appendChild(o);
+    });
+    zs.onchange = function () { state.zone = zs.value; render(); };
+    document.getElementById('zone-label').style.display = zones.length > 1 ? '' : 'none';
+
+    // criterion
+    var list = metrics(d);
+    var metric = list.filter(function (m) { return m.id === state.metric; })[0] || list[0];
+    state.metric = metric.id;
+    var ms = document.getElementById('metric');
+    ms.replaceChildren();
+    list.forEach(function (m) {
+      var o = el('option', { value: m.id, text: m.label });
+      if (m.id === metric.id) o.selected = true;
+      ms.appendChild(o);
+    });
+    ms.onchange = function () { state.metric = ms.value; render(); };
+    document.getElementById('metric-note').textContent = metric.note;
+
+    renderScores(d, metric);
+    renderParticipants(d);
+    renderMethod(d);
+    writeHash();
+
+    var more = document.getElementById('more');
+    more.href = location.href.split(/[?#]/)[0] + '#zone=' + encodeURIComponent(state.zone) + '&lang=' + state.lang;
+    reportHeight();
+  }
+
+  function renderScores(d, metric) {
+    var zone = d.scores[state.zone];
+    var providers = offered(d, state.zone);
+    var basis = metric.id === 'avail' ? 'own' : state.basis;
+    var first = metric.id === 'plan' ? 2 : 1;
+    var cols = [];
+    for (var k = first; k <= d.max_lead; k++) cols.push(String(k));
+
+    // collect the cells
+    var rows = providers.map(function (p) {
+      var ps = zone && zone.providers[p.id];
+      var cells = {};
+      cols.forEach(function (k) { cells[k] = cellOf(ps, metric, k, basis); });
+      return { p: p, ps: ps, cells: cells, any: cols.some(function (k) { return cells[k]; }) };
+    });
+
+    var best = {}, max = {}, minDays = Infinity, maxDays = 0;
+    cols.forEach(function (k) {
+      rows.forEach(function (r) {
+        var c = r.cells[k];
+        if (!c) return;
+        minDays = Math.min(minDays, c.n); maxDays = Math.max(maxDays, c.n);
+        max[k] = Math.max(max[k] || 0, Math.abs(c.v));
+        if (best[k] == null || better(metric, c.v, best[k])) best[k] = c.v;
+      });
+    });
+    var withData = rows.filter(function (r) { return r.any; });
+
+    rows.sort(function (a, b) {
+      if (a.any !== b.any) return a.any ? -1 : 1;
+      var ca = a.cells[cols[0]], cb = b.cells[cols[0]];
+      if (ca && cb && ca.v !== cb.v) return better(metric, ca.v, cb.v) ? -1 : 1;
+      if (!!ca !== !!cb) return ca ? -1 : 1;
+      return a.p.name.localeCompare(b.p.name);
+    });
+
+    // warning
+    var warning = document.getElementById('warning');
+    warning.replaceChildren();
+    if (withData.length === 0) {
+      warning.appendChild(el('div', { class: 'banner' }, [el('span', { text: '⚠', 'aria-hidden': 'true' }), el('div', { text: t('noData') })]));
+    } else if (minDays < d.min_days) {
+      var text = minDays === maxDays ? t('warnText', { n: minDays, min: d.min_days }) : t('warnTextRange', { n: minDays, min: d.min_days });
+      warning.appendChild(el('div', { class: 'banner', role: 'status' }, [
+        el('span', { text: '⚠', 'aria-hidden': 'true' }),
+        el('div', {}, [el('strong', { text: t('warnTitle') }), text])
+      ]));
+    }
+
+    // table
+    var table = document.getElementById('scores');
+    table.replaceChildren();
+    var head = el('tr', {}, [el('th', { scope: 'col', text: t('provider') })]);
+    cols.forEach(function (k) { head.appendChild(el('th', { scope: 'col', text: (metric.id === 'plan' ? t('within') : t('lead')) + k })); });
+    table.appendChild(el('thead', {}, [head]));
+
+    var body = el('tbody');
+    rows.forEach(function (r) {
+      var name = el('th', { scope: 'row' }, [r.p.url ? el('a', { href: r.p.url, text: r.p.name, rel: 'noopener' }) : r.p.name]);
+      if (r.any && r.p.key_used) name.appendChild(el('span', { class: 'tag', text: t('pKey') }));
+      name.style.fontWeight = '600'; name.style.color = 'var(--text)'; name.style.fontSize = '15px';
+      var tr = el('tr', {}, [name]);
+
+      if (!r.any) {
+        var why = r.p.consent.status === 'declined' ? t('declined')
+          : r.p.consent.status !== 'granted' ? t('pending')
+          : !r.p.last_run ? (r.p.key.required ? t('noKey') : t('nothing'))
+          : t('notScored');
+        tr.appendChild(el('td', { class: 'status', colspan: String(cols.length), text: why }));
+        body.appendChild(tr);
+        return;
+      }
+
+      cols.forEach(function (k) {
+        var c = r.cells[k];
+        if (!c) { tr.appendChild(el('td', { class: 'cell empty', text: '–' })); return; }
+
+        var isBest = withData.length > 1 && c.v === best[k];
+        var prelim = c.n < d.min_days;
+        var unit = metric.id === 'avail' ? ' %' : '';
+        var shown = (metric.id === 'bias' && c.v > 0 ? '+' : '') + num(c.v, metric.id === 'avail' ? 0 : 2) + unit;
+
+        var td = el('td', { class: 'cell' + (isBest ? ' best' : '') + (prelim ? ' prelim' : ''), tabindex: '0' });
+        var value = el('span', { class: 'value', text: shown });
+        if (isBest) value.appendChild(el('span', { class: 'mark', text: '★', title: t('best') }));
+        td.appendChild(value);
+        if (prelim) td.appendChild(el('span', { class: 'days', text: t('tipDays', { n: c.n }) }));
+        if (metric.id !== 'bias' && max[k] > 0) {
+          var bar = el('span', { class: 'bar' });
+          bar.style.width = Math.max(3, Math.round(Math.abs(c.v) / max[k] * 100)) + '%';
+          td.appendChild(bar);
+        }
+
+        var tip = [r.p.name + ', ' + (metric.id === 'plan' ? t('within') : t('lead')) + k, shown + (unit ? '' : ' ct/kWh') + ' · ' + t('tipDays', { n: c.n })];
+        if (r.ps.first) tip.push(t('tipRange', { a: r.ps.first, b: r.ps.last }));
+        if (c.avail != null && metric.id !== 'avail') tip.push(t('tipAvail', { v: num(c.avail * 100, 0) + ' %' }));
+        if (prelim) tip.push(t('prelim', { min: d.min_days }));
+        td.setAttribute('aria-label', tip.join('. '));
+        bindTip(td, tip);
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+    table.appendChild(body);
+
+    var legend = document.getElementById('legend');
+    legend.replaceChildren();
+    if (withData.length > 0) {
+      if (withData.length > 1) legend.appendChild(el('span', { text: '★ ' + t('best') }));
+      legend.appendChild(el('span', {}, [el('em', { text: num(1.23, 2) }), ' ' + t('prelim', { min: d.min_days })]));
+      if (metric.id !== 'bias') legend.appendChild(el('span', { text: t('bar') }));
+    }
+  }
+
+  function renderParticipants(d) {
+    var zone = d.scores[state.zone];
+    var table = document.getElementById('participants');
+    table.replaceChildren();
+    var head = el('tr');
+    ['provider', 'pTemplate', 'pConsent', 'pKey', 'pHorizon', 'pZones', 'pLast', 'pRef'].forEach(function (k) {
+      head.appendChild(el('th', { scope: 'col', text: t(k) }));
+    });
+    table.appendChild(el('thead', {}, [head]));
+
+    var body = el('tbody');
+    d.providers.forEach(function (p) {
+      var ps = zone && zone.providers[p.id];
+      var inZone = p.zones.indexOf(state.zone) >= 0;
+
+      var consent = el('td', {}, [p.consent.status === 'granted' ? '✓ ' + t('granted') : p.consent.status === 'declined' ? '✕ ' + t('declined') : '… ' + t('pending')]);
+      if (p.consent.date) consent.appendChild(el('span', { class: 'days', text: p.consent.date }));
+      if (p.consent.ref) consent.appendChild(el('a', { href: p.consent.ref, text: '↗', rel: 'noopener' }));
+
+      var key = p.key.required ? t('keyRequired') : (p.horizon.key_hours > p.horizon.free_hours ? t('keyOptional') : t('keyNone'));
+      var keyCell = el('td', { text: key });
+      if (p.last_run && key !== t('keyNone')) keyCell.appendChild(el('span', { class: 'days', text: p.key_used ? t('keyUsed') : t('keyNotUsed') }));
+
+      var horizon = !inZone ? t('notInZone') : ps && ps.max_lead ? t('upTo', { k: ps.max_lead }) : '–';
+      var last = p.last_run ? t('zonesOk', { ok: p.last_ok, total: p.last_total }) : '–';
+      var lastCell = el('td', { text: last });
+      if (p.last_run) lastCell.appendChild(el('span', { class: 'days', text: stamp(p.last_run) }));
+
+      var ref = '–';
+      if (ps && ps.ref_dev != null) ref = ps.ref_dev < 0.05 ? t('refOk') : t('refDev', { v: num(ps.ref_dev, 2) });
+      else if (ps && ps.max_lead) ref = t('refAlone');
+
+      body.appendChild(el('tr', {}, [
+        el('td', {}, [p.url ? el('a', { href: p.url, text: p.name, rel: 'noopener' }) : p.name]),
+        el('td', {}, [el('code', { text: p.template })]),
+        consent, keyCell,
+        el('td', { text: horizon }),
+        el('td', { text: String(p.zones.length) }),
+        lastCell,
+        el('td', { text: ref })
+      ]));
+    });
+    table.appendChild(body);
+  }
+
+  function renderMethod(d) {
+    var list = document.getElementById('method-list');
+    list.replaceChildren();
+    ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7'].forEach(function (k) {
+      list.appendChild(el('li', { text: t(k, { cutoff: d.cutoff_utc, min: d.min_days }) }));
+    });
+
+    var footer = document.getElementById('footer');
+    footer.replaceChildren();
+    var parts = [t('generated', { t: stamp(d.generated) }), t('runs', { n: d.runs })];
+    if (d.evcc) parts.push(t('evcc', { v: d.evcc }));
+    footer.appendChild(document.createTextNode(parts.join(' · ') + ' · '));
+    footer.appendChild(el('a', { href: 'data/' + (d.dataset === 'sample' ? 'sample' : 'scores') + '.json', text: t('json') }));
+    footer.appendChild(document.createTextNode(' · '));
+    footer.appendChild(el('a', { href: REPO, text: t('source'), rel: 'noopener' }));
+  }
+
+  function stamp(iso) {
+    var date = new Date(iso);
+    return isNaN(date) ? iso : date.toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+  }
+
+  var tipBox = document.getElementById('tip');
+  function bindTip(node, lines) {
+    function show(x, y) {
+      tipBox.replaceChildren();
+      lines.forEach(function (line, i) { tipBox.appendChild(el(i === 0 ? 'strong' : 'div', { text: line })); });
+      tipBox.style.display = 'block';
+      var w = tipBox.offsetWidth, h = tipBox.offsetHeight;
+      tipBox.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, x - w / 2)) + 'px';
+      tipBox.style.top = (y - h - 12 < 8 ? y + 18 : y - h - 12) + 'px';
+    }
+    node.addEventListener('mousemove', function (e) { show(e.clientX, e.clientY); });
+    node.addEventListener('mouseleave', function () { tipBox.style.display = 'none'; });
+    node.addEventListener('focus', function () { var r = node.getBoundingClientRect(); show(r.left + r.width / 2, r.top); });
+    node.addEventListener('blur', function () { tipBox.style.display = 'none'; });
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>

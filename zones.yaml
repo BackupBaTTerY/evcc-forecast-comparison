@@ -1,0 +1,86 @@
+# Bidding zones the comparison knows, with the country they are listed under.
+# A provider maps its own zone code to one of these ids in providers.yaml.
+
+countries:
+  AL: { en: Albania, de: Albanien }
+  AT: { en: Austria, de: Österreich }
+  BE: { en: Belgium, de: Belgien }
+  BG: { en: Bulgaria, de: Bulgarien }
+  CH: { en: Switzerland, de: Schweiz }
+  CZ: { en: Czechia, de: Tschechien }
+  DE: { en: Germany, de: Deutschland }
+  DK: { en: Denmark, de: Dänemark }
+  EE: { en: Estonia, de: Estland }
+  ES: { en: Spain, de: Spanien }
+  FI: { en: Finland, de: Finnland }
+  FR: { en: France, de: Frankreich }
+  GB: { en: Great Britain, de: Großbritannien }
+  GR: { en: Greece, de: Griechenland }
+  HR: { en: Croatia, de: Kroatien }
+  HU: { en: Hungary, de: Ungarn }
+  IE: { en: Ireland, de: Irland }
+  IT: { en: Italy, de: Italien }
+  LT: { en: Lithuania, de: Litauen }
+  LV: { en: Latvia, de: Lettland }
+  ME: { en: Montenegro, de: Montenegro }
+  MK: { en: North Macedonia, de: Nordmazedonien }
+  NL: { en: Netherlands, de: Niederlande }
+  "NO": { en: Norway, de: Norwegen }
+  PL: { en: Poland, de: Polen }
+  PT: { en: Portugal, de: Portugal }
+  RO: { en: Romania, de: Rumänien }
+  RS: { en: Serbia, de: Serbien }
+  SE: { en: Sweden, de: Schweden }
+  SI: { en: Slovenia, de: Slowenien }
+  SK: { en: Slovakia, de: Slowakei }
+  UA: { en: Ukraine, de: Ukraine }
+  XK: { en: Kosovo, de: Kosovo }
+
+zones:
+  - { id: AL, country: AL }
+  - { id: AT, country: AT }
+  - { id: BE, country: BE }
+  - { id: BG, country: BG }
+  - { id: CH, country: CH }
+  - { id: CZ, country: CZ }
+  - { id: DE-LU, country: DE }
+  - { id: DK1, country: DK }
+  - { id: DK2, country: DK }
+  - { id: EE, country: EE }
+  - { id: ES, country: ES }
+  - { id: FI, country: FI }
+  - { id: FR, country: FR }
+  - { id: GB, country: GB }
+  - { id: GR, country: GR }
+  - { id: HR, country: HR }
+  - { id: HU, country: HU }
+  - { id: IE-SEM, country: IE }
+  - { id: IT-NORD, country: IT }
+  - { id: IT-CNOR, country: IT }
+  - { id: IT-CSUD, country: IT }
+  - { id: IT-SUD, country: IT }
+  - { id: IT-CALA, country: IT }
+  - { id: IT-SICI, country: IT }
+  - { id: IT-SARD, country: IT }
+  - { id: LT, country: LT }
+  - { id: LV, country: LV }
+  - { id: ME, country: ME }
+  - { id: MK, country: MK }
+  - { id: NL, country: NL }
+  - { id: NO1, country: "NO" }
+  - { id: NO2, country: "NO" }
+  - { id: NO3, country: "NO" }
+  - { id: NO4, country: "NO" }
+  - { id: NO5, country: "NO" }
+  - { id: PL, country: PL }
+  - { id: PT, country: PT }
+  - { id: RO, country: RO }
+  - { id: RS, country: RS }
+  - { id: SE1, country: SE }
+  - { id: SE2, country: SE }
+  - { id: SE3, country: SE }
+  - { id: SE4, country: SE }
+  - { id: SI, country: SI }
+  - { id: SK, country: SK }
+  - { id: UA, country: UA }
+  - { id: XK, country: XK }
