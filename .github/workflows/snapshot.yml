@@ -2,18 +2,19 @@ name: snapshot
 
 # Reads all providers three times a day, scores what is on record and publishes the page.
 #
-# 05:15 UTC  early reading
-# 09:15 UTC  the reading that is scored: the last one before 10:00 UTC
-# 15:15 UTC  brings the published prices of the next day, the reference
+# 04:30 to 07:00 UTC  early reading, the fallback for the scored one
+# 08:30 to 09:40 UTC  the reading that is scored: the last one before 10:00 UTC
+# 15:00 to 23:30 UTC  brings the published prices of the next day, the reference
 #
-# GitHub may start a scheduled run late. A 09:15 run that starts after 10:00
-# is not scored; the 05:15 reading is used for that day instead, for all providers alike.
+# GitHub starts scheduled runs late, at times by hours, and drops some. The
+# workflow is therefore triggered every 15 minutes. A run reads the providers
+# only if it starts inside one of the windows above and that window has no
+# reading yet (scripts/slot.sh); every other run ends after a few seconds.
+# A day without a reading before 10:00 UTC is not scored, for all providers alike.
 
 on:
   schedule:
-    - cron: "15 5 * * *"
-    - cron: "15 9 * * *"
-    - cron: "15 15 * * *"
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -26,7 +27,37 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  due:
+    runs-on: ubuntu-latest
+    outputs:
+      slot: ${{ steps.slot.outputs.slot }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+
+      # A run started by hand always reads.
+      - id: slot
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            slot=manual
+          else
+            taken=""
+            if names=$(gh api "repos/$REPO/contents/data/snapshots/$(date -u +%F)" --jq '.[].name' 2>/dev/null); then
+              taken=$names
+            fi
+            slot=$(bash scripts/slot.sh "$(date -u +%H%M)" $taken)
+          fi
+          echo "slot=$slot" >> "$GITHUB_OUTPUT"
+          echo "$(date -u +%H:%M) UTC: ${slot:-no reading due}"
+
   snapshot:
+    needs: due
+    if: needs.due.outputs.slot != ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

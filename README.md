@@ -74,7 +74,7 @@ go build -o fcompare ./cmd/fcompare
 
 The files in `site/data` are built, not kept in the repository. To look at the page locally, run `score` and `sample` and open `site/index.html`.
 
-`.github/workflows/snapshot.yml` runs fetch and score three times a day, commits the readings and publishes `site` with GitHub Pages. `.github/workflows/ci.yml` tests every change and moves the build to the current evcc once a week.
+`.github/workflows/snapshot.yml` runs fetch and score three times a day, commits the readings and publishes `site` with GitHub Pages. It is triggered every 15 minutes, and `scripts/slot.sh` lets a run read the providers only if its window has no reading yet: 04:30 to 07:00 UTC, 08:30 to 09:40 UTC and 15:00 to 23:30 UTC. `.github/workflows/ci.yml` tests every change and moves the build to the current evcc once a week.
 
 ## Data formats
 
@@ -110,5 +110,5 @@ The files in `site/data` are built, not kept in the repository. To look at the p
 - The reference comes from the providers. A zone that only one provider serves has no second source for its published prices.
 - A template that does not mark forecast slots (Voltcast today) can be scored, but cannot contribute published prices.
 - Prices in other currencies are converted with the ratio between the provider's published prices and the euro reference.
-- GitHub can start scheduled runs late. A late 09:15 run is not scored, the 05:15 reading counts for that day.
+- GitHub starts scheduled runs late, at times by hours, and drops some. The time of a reading therefore varies inside its window from day to day, for all providers alike. If no run starts between 08:30 and 09:40 UTC, the early reading counts for that day. A day without any reading before 10:00 UTC is not scored.
 - The readings grow by a few hundred megabytes a year. Older readings can be thinned out once their days are scored.

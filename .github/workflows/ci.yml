@@ -25,6 +25,7 @@ jobs:
           go-version-file: go.mod
       - run: go vet ./...
       - run: go test ./...
+      - run: bash scripts/slot_test.sh
       - name: providers.yaml matches the evcc templates
         run: go run ./cmd/fcompare check
 
